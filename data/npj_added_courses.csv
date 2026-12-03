@@ -1,0 +1,4 @@
+study_id,sample_label,table2_sample,tissue_type,biopsy_site,kras,drug,regimen,day,day_stop,response,src,expected_mts_pct_of_control
+PT-019,PDAC 7,PDAC Bx 7,Primary,Pancreas,,FOLFIRINOX,Folfirinox,-278.0,-152.0,PR,chart,119.1
+PT-008,Liver 4 resection 1,Liver Bx 4,Metastatic,Liver,Q61H,FOLFIRINOX,Folfirinox,-196.0,-96.0,PD,chart,97.5
+PT-006,PDAC 3,PDAC Bx 3,Primary,Pancreas,G12V,FOLFIRINOX,Folfirinox,-153.0,-86.0,SD,chart,90.9

@@ -54,10 +54,19 @@ else:
     PDS = "Progressive\ndisease"
 
 # ---------------------------------------------------------------- data
-p = pd.read_csv("pairs_final.csv")
+# FIG3_PAIRS picks the matched-course table. pairs_final.csv (default) is the earlier report's
+# set; pairs_npj.csv (built by code/analysis/build_pairs_npj.py) is the 13-course set analyzed
+# in the npj Precision Oncology manuscript.
+p = pd.read_csv(os.environ.get("FIG3_PAIRS", "pairs_final.csv"))
 site = (pd.read_csv("masterlist_linked_deid.csv")[["sample_label", "tissue_type",
                                                    "biopsy_site", "kras"]]
         .drop_duplicates("sample_label").set_index("sample_label"))
+# Specimens added for the npj manuscript are not in the masterlist; their site and allele
+# come from npj_added_courses.csv, which also carries their Table 2 names.
+if os.path.exists("npj_added_courses.csv"):
+    _add = pd.read_csv("npj_added_courses.csv", keep_default_na=False).set_index("sample_label")
+    site = pd.concat([site, _add.loc[~_add.index.isin(site.index),
+                                     ["tissue_type", "biopsy_site", "kras"]]])
 SITELAB = {("Metastatic", "Liver"): "Liver metastasis",
            ("Metastatic", "Peritoneum"): "Peritoneal metastasis",
            ("Primary", "Pancreas"): "Primary pancreas"}
@@ -74,7 +83,11 @@ TABLE2_SAMPLE = {"PDAC 5": "PDAC Bx 5",
                  "Liver 7": "Liver Bx 7",
                  "Liver 8": "Liver Bx 8",
                  "Liver 9": "Liver Bx 9",
-                 "Liver 10": "Liver Bx 10"}
+                 "Liver 10": "Liver Bx 10",
+                 # added for the npj manuscript
+                 "PDAC 7": "PDAC Bx 7",
+                 "Liver 4 resection 1": "Liver Bx 4",
+                 "PDAC 3": "PDAC Bx 3"}
 
 
 def _allele(s):
@@ -244,7 +257,12 @@ HEAT_NORM = Normalize(vmin=-45.0, vmax=152.0)
 # pair-level Mann-Whitney. See scripts/clustered_p.py.
 STATS_ASIS = os.environ.get("FIG3_STATS", "computed") == "asis"
 
-ASIS_PANEL_B_P = "Exact p=0.015"   # NOT recomputed here - carried from the edited PDF
+ASIS_PANEL_B_P = "Exact p=0.015"
+
+# FIG3_ANNOT=minimal is the npj layout: no statistics block on panel A and only Spearman rho
+# on panel B. The figure legend carries the n, medians, CI and p-values instead.
+MINIMAL = os.environ.get("FIG3_ANNOT", "full") == "minimal"
+NOFLAG = not p.flag.astype(bool).any()   # NOT recomputed here - carried from the edited PDF
 
 if ROW:
     fig = plt.figure(figsize=(183 / MM_PER_INCH, 92 / MM_PER_INCH))
@@ -363,8 +381,9 @@ else:
                   f"median {mb.median():.0f}% vs {mp.median():.0f}%\n"
                   f"Mann–Whitney p = {U:.3f}\n"
                   "tissue-exhausted specimens shown, not counted")
-axA.text(0.02, 0.985, stat_lines,
-         transform=axA.transAxes, fontsize=5.0 if ROW else 5.2, va="top", linespacing=1.45)
+if not MINIMAL:
+    axA.text(0.02, 0.985, stat_lines,
+             transform=axA.transAxes, fontsize=5.0 if ROW else 5.2, va="top", linespacing=1.45)
 finalize_axes(axA, tight=False)
 
 # ---- B: viability vs real time on treatment
@@ -393,16 +412,22 @@ if len(kept) > 2:
         print(f"  panel B: rho={rho2:.4f} CI {lo2:.4f} to {hi2:.4f}  "
               f"exact p={_bp:.4f} ({_nv}/{_nt} valid)  n={len(kept)} courses "
               f"{kept.study_id.nunique()} patients")
-    axB.text(0.02, 0.985,
-             f"slope {sl:.2f} d per % viability,  R² = {rv**2:.2f}\n"
-             f"Spearman ρ = {rho2:.2f} (95% CI {lo2:.2f} to {hi2:.2f})\n"
-             + _tail,
-             transform=axB.transAxes, ha="left", va="top",
-             fontsize=5.0 if ROW else 5.2, linespacing=1.45)
+    print(f"  panel B: slope {sl:.2f} d per % viability, R2 = {rv**2:.2f}")
+    if MINIMAL:
+        axB.text(0.02, 0.985, f"Spearman ρ = {rho2:.2f}".replace("-", "\u2212"),
+                 transform=axB.transAxes, ha="left", va="top", fontsize=5.0 if ROW else 5.2)
+    else:
+        axB.text(0.02, 0.985,
+                 f"slope {sl:.2f} d per % viability,  R² = {rv**2:.2f}\n"
+                 f"Spearman ρ = {rho2:.2f} (95% CI {lo2:.2f} to {hi2:.2f})\n"
+                 + _tail,
+                 transform=axB.transAxes, ha="left", va="top",
+                 fontsize=5.0 if ROW else 5.2, linespacing=1.45)
 axB.axvline(CUT, color="0.35", lw=0.5, ls=":", zorder=1)
 axB.axvline(100, color="0.35", lw=0.5, ls="--", zorder=1)
 # headroom for the four-line annotation block, which sits top-left
-axB.set_xlim(-6, 152); axB.set_ylim(0, float(d.dur.max()) * 1.34)
+# the minimal layout has one line of text, so it needs less headroom
+axB.set_xlim(-6, 152); axB.set_ylim(0, float(d.dur.max()) * (1.12 if MINIMAL else 1.34))
 axB.set_xlabel("Ex vivo viability at 48 h (% of DMSO control)", fontsize=6.4)
 axB.set_ylabel("Time on that regimen (days)", fontsize=6.4)
 finalize_axes(axB, tight=False)
@@ -456,6 +481,7 @@ else:
 axC.set_ylim(-0.7, len(d) - 0.3)
 axC.set_xlabel("Days relative to biopsy", fontsize=6.4)
 axC.set_title("Matched drug\u2013patient courses" if STATS_ASIS else
+              f"Matched drug\u2013patient courses\n({NP} courses, {NPT} patients)" if NOFLAG else
               (f"Matched drug\u2013patient courses\n({NP} pairs, {NPT} patients; "
                f"{len(d) - NP} tissue-exhausted, excluded)" if ROW else
                f"Matched drug\u2013patient courses ({NP} pairs, {NPT} patients; "
@@ -525,8 +551,9 @@ h2 = [Line2D([], [], marker=SITEMK[s], ls="none", ms=5, mfc="0.35", mec="black",
              label=f"{s} (n = {p[p.site == s].study_id.nunique()})") for s in SITEMK]
 h3 = [Line2D([], [], marker="o", ls="none", ms=5, mfc="white", mec="0.25", mew=1.0,
              label="Open symbol (A, B) = course began before the biopsy"),
-      Line2D([], [], marker="o", ls="none", ms=5, mfc=GREY, mec="0.45", mew=0.6,
-             label="Tissue-exhausted specimen (not in statistics)"),
+      *([] if NOFLAG else
+        [Line2D([], [], marker="o", ls="none", ms=5, mfc=GREY, mec="0.45", mew=0.6,
+                label="Tissue-exhausted specimen (not in statistics)")]),
       Line2D([], [], marker="|", ls="none", ms=6, mec="black", label="Regimen stopped"),
       Line2D([], [], marker=">", ls="none", ms=5, mfc="0.35", mec="0.35",
              label="Still on regimen / no stop date recorded")]
@@ -545,6 +572,7 @@ for ax, L, dx in letters_pos:
 name = ("fig3_concordance" + ("_response" if RESPONSE else "") + ("_row" if ROW else "")
         + ("_heat" if HEAT else "") + ("_bx" if BXLAB else "")
         + ("_asis" if STATS_ASIS else ""))
+name = os.environ.get("FIG3_NAME", name)   # e.g. the npj file name, fig3_concordance_v8_13courses
 save_figure(fig, name, outdir="figures")
 print(f"  outcome={OUTCOME} layout={LAYOUT}  {NP} pairs / {NPT} patients   "
       f"TP {TP} FP {FP} FN {FN} TN {TN}")

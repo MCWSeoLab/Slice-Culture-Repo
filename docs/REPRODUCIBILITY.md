@@ -35,6 +35,10 @@ observed viability falls between 60.7% and 72.3% of control.
 
 | stage | script | output |
 |---|---|---|
+| `npj_pairs` | `analysis/build_pairs_npj.py` | `pairs_npj.csv`, the 13-course matched set of the npj manuscript |
+| `npj_primary_endpoint` | `analysis/primary_endpoint_npj.py` | primary endpoint: Spearman rho, cluster-bootstrap CI, exact permutation p |
+| `npj_fig2` | `figures/make_fig2_v2.py` | `fig2_mts_vs_histology_48h_v2` (npj Figure 2) |
+| `npj_fig3` | `figures/make_fig3_v5.py` | `fig3_concordance_v8_13courses` (npj Figure 3) and the 2×2 classification |
 | `qc_gates` | `analysis/qc_gates.py` | DMSO replicate CV per experiment, negative readings, replication depth |
 | `threshold_figure` | `figures/make_threshold_figure.py` | `figS_threshold_derivation` |
 | `clustered_p` | `analysis/clustered_p.py` | the patient-level tests behind Figure 3A |
@@ -51,8 +55,10 @@ observed viability falls between 60.7% and 72.3% of control.
 | `sap_exvivo_vs_recist` | `figures/make_fig_exvivo_vs_recist.py` | `fig_exvivo_vs_recist` |
 | `sap_exvivo_vs_ttnt` | `figures/make_fig_exvivo_vs_ttnt.py` | `fig_exvivo_vs_ttnt` |
 
-`make_fig3_v5.py` is run with `FIG3_OUTCOME=response FIG3_LAYOUT=row FIG3_STATS=computed
-FIG3_TICKS=short`, which is the variant in the manuscript. `run_all.py` sets these.
+The `npj_` stages reproduce the npj Precision Oncology manuscript; `run_all.py` sets their
+environment switches (listed in the README). The remaining stages reproduce the earlier
+(CCR) report, for which `make_fig3_v5.py` is run with `FIG3_OUTCOME=response FIG3_LAYOUT=row
+FIG3_STATS=computed FIG3_TICKS=short`.
 
 # What does not reproduce here
 

@@ -16,6 +16,46 @@ import sys
 from pathlib import Path
 
 # stage log, description, regex capturing one number, reported value, tolerance
+NPJ_CHECKS = [
+    # npj Precision Oncology manuscript
+    ("npj_pairs", "Matched courses", r"pairs_npj.csv: (\d+) courses", 13, 0),
+    ("npj_pairs", "Patients in the matched set", r"pairs_npj.csv: \d+ courses from (\d+) patients", 9, 0),
+    ("npj_primary_endpoint", "Primary endpoint rho", r"rho=([+-][\d.]+)", 0.54, 0.005),
+    ("npj_primary_endpoint", "Primary endpoint CI lower bound", r"CI ([+-][\d.]+) to", -0.23, 0.005),
+    ("npj_primary_endpoint", "Primary endpoint CI upper bound", r"CI [+-][\d.]+ to ([+-][\d.]+)", 0.89, 0.005),
+    ("npj_primary_endpoint", "Primary endpoint exact p", r"exact p=([\d.]+)", 0.20, 0.005),
+    ("npj_fig2", "Figure 2A nuclear density rho", r"NuclearDensity_%\s+rho=([+-][\d.]+)", 0.69, 0.005),
+    ("npj_fig2", "Figure 2A CI lower bound", r"NuclearDensity_%.*?CI ([+-][\d.]+)", 0.28, 0.005),
+    ("npj_fig2", "Figure 2A CI upper bound", r"NuclearDensity_%.*?CI [+-][\d.]+ to ([+-][\d.]+)", 0.89, 0.005),
+    ("npj_fig2", "Figure 2A exact p", r"NuclearDensity_%.*?exact p=([\d.]+)", 0.010, 0.0005),
+    ("npj_fig2", "Figure 2B Ki-67 rho", r"Ki67_%\s+rho=([+-][\d.]+)", 0.60, 0.005),
+    ("npj_fig2", "Figure 2B CI lower bound", r"Ki67_%.*?CI ([+-][\d.]+)", 0.10, 0.005),
+    ("npj_fig2", "Figure 2B CI upper bound", r"Ki67_%.*?CI [+-][\d.]+ to ([+-][\d.]+)", 0.88, 0.005),
+    ("npj_fig2", "Figure 2B exact p", r"Ki67_%.*?exact p=([\d.]+)", 0.083, 0.0005),
+    ("npj_fig2", "Figure 2C cleaved caspase-3 rho", r"Caspase3_%\s+rho=([+-][\d.]+)", -0.54, 0.005),
+    ("npj_fig2", "Figure 2C CI lower bound", r"Caspase3_%.*?CI ([+-][\d.]+)", -0.88, 0.005),
+    ("npj_fig2", "Figure 2C CI upper bound", r"Caspase3_%.*?CI [+-][\d.]+ to ([+-][\d.]+)", -0.01, 0.005),
+    ("npj_fig2", "Figure 2C exact p", r"Caspase3_%.*?exact p=([\d.]+)", 0.021, 0.0005),
+    ("npj_fig2", "Figure 2 slices per panel", r"NuclearDensity_%.*?(\d+) slices", 24, 0),
+    ("npj_fig2", "Figure 2 biopsies", r"NuclearDensity_%.*?(\d+) clusters", 8, 0),
+    ("npj_fig3", "Figure 3A exact p", r"panel A: exact p=([\d.]+)", 0.20, 0.005),
+    ("npj_fig3", "Figure 3B rho", r"panel B: rho=([+-][\d.]+)", -0.65, 0.005),
+    ("npj_fig3", "Figure 3B CI lower bound", r"panel B:.*?CI ([+-][\d.]+)", -0.94, 0.005),
+    ("npj_fig3", "Figure 3B CI upper bound", r"panel B:.*?CI [+-][\d.]+ to ([+-]?[\d.]+)", 0.21, 0.005),
+    ("npj_fig3", "Figure 3B exact p", r"panel B:.*?exact p=([\d.]+)", 0.13, 0.005),
+    ("npj_fig3", "Figure 3B courses with a stop date", r"panel B:.*?n=(\d+) courses", 12, 0),
+    ("npj_fig3", "2x2 true positives", r"TP (\d+) FP", 4, 0),
+    ("npj_fig3", "2x2 false positives", r"FP (\d+) FN", 1, 0),
+    ("npj_fig3", "2x2 false negatives", r"FN (\d+) TN", 2, 0),
+    ("npj_fig3", "2x2 true negatives", r"TN (\d+)\n", 6, 0),
+    ("npj_fig3", "2x2 Fisher exact p", r"Fisher p ([\d.]+)", 0.10, 0.005),
+    ("npj_fig3", "Sensitivity (%)", r"Sensitivity\s+([\d.]+)%", 66.7, 0.05),
+    ("npj_fig3", "Specificity (%)", r"Specificity\s+([\d.]+)%", 85.7, 0.05),
+    ("npj_fig3", "Accuracy (%)", r"Accuracy\s+([\d.]+)%", 76.9, 0.05),
+]
+
+# Earlier report (Clinical Cancer Research submission, September 2026); kept so its numbers
+# can still be traced. Run with --earlier.
 CHECKS = [
     ("fig2_mts_vs_histology", "Figure 2A nuclear density rho",
      r"NuclearDensity_%\s+rho=([+-][\d.]+)", 0.743, 0.001),
@@ -73,17 +113,20 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--logs", type=Path,
                     default=Path(__file__).resolve().parents[2] / "results" / "logs")
+    ap.add_argument("--earlier", action="store_true",
+                    help="check the earlier (CCR) report's numbers instead of the npj manuscript's")
     a = ap.parse_args()
+    checks = CHECKS if a.earlier else NPJ_CHECKS
 
     if not a.logs.is_dir():
         print(f"no logs at {a.logs}; run run_all.py first")
         return 2
 
     cache: dict[str, str] = {}
-    width = max(len(d) for _, d, _, _, _ in CHECKS)
+    width = max(len(d) for _, d, _, _, _ in checks)
     passed = failed = missing = 0
 
-    for stage, desc, rx, expected, tol in CHECKS:
+    for stage, desc, rx, expected, tol in checks:
         if stage not in cache:
             f = a.logs / f"{stage}.log"
             cache[stage] = f.read_text(encoding="utf-8", errors="replace") if f.exists() else ""
