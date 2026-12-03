@@ -1,3 +1,4 @@
+import os
 import itertools
 import pandas as pd, numpy as np
 from scipy import stats
@@ -14,6 +15,18 @@ m=pd.read_csv('masterlist_linked_deid.csv').rename(columns={
     "sample_label":"Sample_ID","biopsy_site":"Biopsy_Site"})
 for c in ["MTS_%","NuclearDensity_%","Ki67_%","Caspase3_%"]:
     m[c]=pd.to_numeric(m[c],errors='coerce')
+
+# npj Precision Oncology version (FIG2_TIMEPOINT=48 FIG2_EXCLUDE=PT-023 FIG2_ANNOT=minimal):
+# only slices read at 48 hours, without PT-023 (Liver Bx 8, tissue exhausted), which leaves the
+# same 24 slices from 8 biopsies in every panel; each panel then prints only Spearman rho,
+# because the figure legend carries the CI and p-values. Defaults reproduce the earlier report.
+TP=os.environ.get("FIG2_TIMEPOINT")
+if TP:
+    m=m[pd.to_numeric(m.timepoint_hr,errors='coerce')==float(TP)]
+EXCL=[s for s in os.environ.get("FIG2_EXCLUDE","").split(",") if s]
+if EXCL:
+    m=m[~m.study_id.isin(EXCL)]
+MINIMAL=os.environ.get("FIG2_ANNOT","full")=="minimal"
 
 SITES=["Pancreas","Peritoneum","Liver"]
 cols=dict(zip(SITES,palette("Nature",n=3)))
@@ -82,9 +95,13 @@ for ax,(col,ylab,tpos) in zip(axes,PANELS):
     print(f"  {col:20s} rho={r:+.4f}  exact p={p:.4f} ({nperm} permutations)  "
           f"CI {lo:+.4f} to {hi:+.4f}  {len(d)} slices, {d.Sample_ID.nunique()} clusters")
     tx,ha=(0.03,'left') if tpos=='left' else (0.97,'right')
-    ax.text(tx,0.98,f"Spearman $\\rho$ = {r:+.3f}\n{ptxt}\n95% CI {lo:+.2f} to {hi:+.2f}\n"
-                    f"{len(d)} slices, {d.Sample_ID.nunique()} biopsies",
-            transform=ax.transAxes,fontsize=5.6,va='top',ha=ha)
+    if MINIMAL:
+        ax.text(tx,0.98,f"Spearman $\\rho$ = {r:+.2f}".replace("-","\u2212"),
+                transform=ax.transAxes,fontsize=5.6,va='top',ha=ha)
+    else:
+        ax.text(tx,0.98,f"Spearman $\\rho$ = {r:+.3f}\n{ptxt}\n95% CI {lo:+.2f} to {hi:+.2f}\n"
+                        f"{len(d)} slices, {d.Sample_ID.nunique()} biopsies",
+                transform=ax.transAxes,fontsize=5.6,va='top',ha=ha)
     ax.set_xlabel("Normalized MTS (% of control)")
     ax.set_ylabel(ylab)
     ax.set_xlim(-8,150)
@@ -98,4 +115,4 @@ fig.subplots_adjust(bottom=0.30,top=0.95,wspace=0.34,left=0.075,right=0.985)
 fig.legend(handles=handles,loc='lower center',bbox_to_anchor=(0.5,0.0),frameon=False,
            fontsize=6,ncol=3,handletextpad=0.5,columnspacing=2.0)
 add_panel_labels(fig,axes)
-save_figure(fig,'fig2_mts_vs_histology_v2',outdir='figures')
+save_figure(fig,os.environ.get('FIG2_NAME','fig2_mts_vs_histology_v2'),outdir='figures')

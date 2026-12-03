@@ -26,6 +26,17 @@ WORK = RESULTS / "work"
 
 # name, script, environment overrides
 STAGES = [
+    # ---- npj Precision Oncology manuscript (current)
+    ("npj_pairs",           "analysis/build_pairs_npj.py", {}),
+    ("npj_primary_endpoint", "analysis/primary_endpoint_npj.py", {}),
+    ("npj_fig2",            "figures/make_fig2_v2.py",
+     {"FIG2_TIMEPOINT": "48", "FIG2_EXCLUDE": "PT-023", "FIG2_ANNOT": "minimal",
+      "FIG2_NAME": "fig2_mts_vs_histology_48h_v2"}),
+    ("npj_fig3",            "figures/make_fig3_v5.py",
+     {"FIG3_PAIRS": "pairs_npj.csv", "FIG3_ANNOT": "minimal", "FIG3_OUTCOME": "response",
+      "FIG3_LAYOUT": "row", "FIG3_STATS": "computed", "FIG3_TICKS": "short",
+      "FIG3_PANELC": "heat", "FIG3_NAME": "fig3_concordance_v8_13courses"}),
+    # ---- earlier report (Clinical Cancer Research submission, September 2026)
     ("qc_gates",            "analysis/qc_gates.py", {}),
     ("threshold_figure",    "figures/make_threshold_figure.py", {}),
     ("clustered_p",         "analysis/clustered_p.py", {}),

@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 title: >-
   Analysis code and de-identified data for organotypic slice culture of
-  pancreatic cancer core biopsies
+  clinical biopsies for functional drug testing of metastatic pancreatic cancer
 message: If you use this software or data, please cite the associated article.
 type: software
 authors:
