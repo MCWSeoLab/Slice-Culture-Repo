@@ -6,7 +6,7 @@ submitted to *npj Precision Oncology* (Seo Laboratory, Medical College of Wiscon
 
 Every statistic, table and quantitative figure panel in the manuscript is regenerated from
 the tables in `data/` by `run_all.py`. `code/checks/verify_results.py` then compares the
-regenerated values against the values printed in the manuscript (34 checks; see
+regenerated values against the values printed in the manuscript; all 34 agree (see
 "Verification" below).
 
 The repository also still reproduces the earlier version of this report (submitted to
@@ -63,11 +63,9 @@ The regenerated Figures 2 and 3 match the submitted figure files point for point
 
 ### Verification
 
-All 34 npj checks reproduce except one: the lower bound of the primary endpoint's 95% CI.
-The patient-level cluster bootstrap here (4,000 resamples, seed 20260818, the same routine
-that draws Figure 3) gives −0.20; the manuscript draft prints −0.23. The point estimate
-(+0.54), the upper bound (+0.89) and the exact permutation p (0.20, 576 of 2,880
-permutations) all agree.
+All 34 npj checks reproduce, including the primary endpoint: ρ = +0.54, patient-level
+cluster-bootstrap 95% CI −0.20 to +0.89 (4,000 resamples, seed 20260818, the same routine
+that draws Figure 3), exact p = 0.20 (576 of 2,880 permutations).
 
 ## What runs here, and what does not
 

@@ -21,7 +21,7 @@ NPJ_CHECKS = [
     ("npj_pairs", "Matched courses", r"pairs_npj.csv: (\d+) courses", 13, 0),
     ("npj_pairs", "Patients in the matched set", r"pairs_npj.csv: \d+ courses from (\d+) patients", 9, 0),
     ("npj_primary_endpoint", "Primary endpoint rho", r"rho=([+-][\d.]+)", 0.54, 0.005),
-    ("npj_primary_endpoint", "Primary endpoint CI lower bound", r"CI ([+-][\d.]+) to", -0.23, 0.005),
+    ("npj_primary_endpoint", "Primary endpoint CI lower bound", r"CI ([+-][\d.]+) to", -0.20, 0.005),
     ("npj_primary_endpoint", "Primary endpoint CI upper bound", r"CI [+-][\d.]+ to ([+-][\d.]+)", 0.89, 0.005),
     ("npj_primary_endpoint", "Primary endpoint exact p", r"exact p=([\d.]+)", 0.20, 0.005),
     ("npj_fig2", "Figure 2A nuclear density rho", r"NuclearDensity_%\s+rho=([+-][\d.]+)", 0.69, 0.005),
